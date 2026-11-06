@@ -21,6 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Purchases, {
   PURCHASES_ERROR_CODE,
   type PurchasesError,
+  type PurchasesPackage,
 } from 'react-native-purchases';
 import { useTranslation } from 'react-i18next';
 import SettingsNavRow from '../components/settings/SettingsNavRow';
@@ -47,11 +48,18 @@ import { getActiveRouteName } from '../navigation/getActiveRouteName';
 import { revokeBackgroundApiToken } from '../lib/backgroundTokenSync';
 import { unregisterExpoPushTokenFromBackend } from '../lib/expoPush';
 import { createAndShareFriendInviteLink } from '../lib/friendInviteShare';
-import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../lib/legalUrls';
+import {
+  APPLE_STANDARD_EULA_URL,
+  PRIVACY_POLICY_URL,
+  TERMS_OF_SERVICE_URL,
+} from '../lib/legalUrls';
 import {
   isRevenueCatNativeConfigured,
+  loadCurrentSubscriptionPackages,
+  packagePeriodLabelKey,
   presentCafeSocialCustomerCenter,
   presentCafeSocialProPaywall,
+  purchaseSubscriptionPackage,
   signOutRevenueCat,
 } from '../lib/revenuecat';
 import { getVenuePlayBudgetIapCatalog } from '../lib/venuePlayBudgetCatalog';
@@ -112,6 +120,7 @@ export default function SettingsScreen({ navigation }: Props) {
   const [subscriptionPendingSync, setSubscriptionPendingSync] = useState(false);
   const [subscriptionPendingFollowUp, setSubscriptionPendingFollowUp] = useState(false);
   const [offeringsIssue, setOfferingsIssue] = useState<'none' | 'no_current' | 'no_packages'>('none');
+  const [subscriptionPackages, setSubscriptionPackages] = useState<PurchasesPackage[]>([]);
   const [locationPerms, setLocationPerms] = useState<LocationPermissionSummary | null>(null);
   const [locationBusy, setLocationBusy] = useState(false);
   const [soundEffectsEnabled, setSoundEffectsEnabled] = useState(
@@ -228,13 +237,41 @@ export default function SettingsScreen({ navigation }: Props) {
     setLocationPerms(await getLocationPermissionSummary());
   }, []);
 
+  const loadSubscriptionPackages = useCallback(async () => {
+    if (Platform.OS === 'web' || !rcNative) return;
+    try {
+      setSubscriptionPackages(await loadCurrentSubscriptionPackages());
+    } catch {
+      setSubscriptionPackages([]);
+    }
+  }, [rcNative]);
+
   useFocusEffect(
     useCallback(() => {
       void meQuery.refetch();
       void refreshLocationPerms();
       void staffVenuesQuery.refetch();
-    }, [meQuery, refreshLocationPerms, staffVenuesQuery]),
+      void loadSubscriptionPackages();
+    }, [meQuery, refreshLocationPerms, staffVenuesQuery, loadSubscriptionPackages]),
   );
+
+  const subscriptionPeriodLabel = (pkg: PurchasesPackage): string => {
+    const key = packagePeriodLabelKey(pkg);
+    switch (key) {
+      case 'month':
+        return t('settings.subscriptionPeriodMonth');
+      case 'year':
+        return t('settings.subscriptionPeriodYear');
+      case 'lifetime':
+        return t('settings.subscriptionPeriodLifetime');
+      case 'other':
+        return t('settings.subscriptionPeriodOther');
+      default: {
+        const exhaustive: never = key;
+        return exhaustive;
+      }
+    }
+  };
 
   const locationStatusKey = (() => {
     if (!locationPerms) return null;
@@ -285,6 +322,31 @@ export default function SettingsScreen({ navigation }: Props) {
       await setAppLanguage(code);
     } catch {
       Alert.alert(t('common.error'), t('common.retry'));
+    }
+  };
+
+  const finishSubscriptionPurchase = async () => {
+    const active = await loadPrivacy();
+    if (active) {
+      Alert.alert(t('settings.subscription'), t('settings.subscriptionPurchaseImmediate'));
+    } else {
+      setSubscriptionPendingFollowUp(false);
+      setSubscriptionPendingSync(true);
+    }
+  };
+
+  const purchaseListedPackage = async (pkg: PurchasesPackage) => {
+    if (!isLoaded || Platform.OS === 'web' || !rcNative) return;
+    setRcBusy(true);
+    try {
+      await purchaseSubscriptionPackage(pkg);
+      await finishSubscriptionPurchase();
+    } catch (e) {
+      const pe = e as PurchasesError;
+      if (pe.userCancelled || pe.code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) return;
+      Alert.alert(t('common.error'), pe.message || t('settings.subscriptionPurchaseError'));
+    } finally {
+      setRcBusy(false);
     }
   };
 
@@ -688,19 +750,63 @@ export default function SettingsScreen({ navigation }: Props) {
           {Platform.OS !== 'web' && rcNative ? (
             <>
               {!subscriptionActive ? (
-                <Pressable
-                  disabled={rcBusy || privacyPending}
-                  style={({ pressed }) => [
-                    styles.linkRow,
-                    pressed && styles.actionRowPressed,
-                    (rcBusy || privacyPending) && styles.actionRowDisabled,
-                  ]}
-                  onPress={() => void openRevenueCatSubscribe()}
-                >
-                  <Text style={styles.linkText}>
-                    {rcBusy ? '…' : t('settings.subscriptionSubscribe')}
+                <>
+                  <Text style={styles.cardText}>
+                    {Platform.OS === 'ios'
+                      ? t('settings.subscriptionDisclosureIos')
+                      : t('settings.subscriptionDisclosureStore')}
                   </Text>
-                </Pressable>
+                  <Pressable
+                    style={({ pressed }) => [styles.linkRow, pressed && styles.actionRowPressed]}
+                    onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+                  >
+                    <Text style={styles.linkText}>{t('settings.privacyPolicyLink')}</Text>
+                  </Pressable>
+                  <Pressable
+                    style={({ pressed }) => [styles.linkRow, pressed && styles.actionRowPressed]}
+                    onPress={() =>
+                      void Linking.openURL(
+                        Platform.OS === 'ios' ? APPLE_STANDARD_EULA_URL : TERMS_OF_SERVICE_URL,
+                      )
+                    }
+                  >
+                    <Text style={styles.linkText}>{t('settings.subscriptionEulaLink')}</Text>
+                  </Pressable>
+                  {subscriptionPackages.length > 0 ? (
+                    subscriptionPackages.map((pkg) => (
+                      <Pressable
+                        key={pkg.identifier}
+                        disabled={rcBusy || privacyPending}
+                        style={({ pressed }) => [
+                          styles.linkRow,
+                          pressed && styles.actionRowPressed,
+                          (rcBusy || privacyPending) && styles.actionRowDisabled,
+                        ]}
+                        onPress={() => void purchaseListedPackage(pkg)}
+                      >
+                        <Text style={styles.linkText}>
+                          {rcBusy
+                            ? '…'
+                            : `${subscriptionPeriodLabel(pkg)} · ${pkg.product.priceString}`}
+                        </Text>
+                      </Pressable>
+                    ))
+                  ) : (
+                    <Pressable
+                      disabled={rcBusy || privacyPending}
+                      style={({ pressed }) => [
+                        styles.linkRow,
+                        pressed && styles.actionRowPressed,
+                        (rcBusy || privacyPending) && styles.actionRowDisabled,
+                      ]}
+                      onPress={() => void openRevenueCatSubscribe()}
+                    >
+                      <Text style={styles.linkText}>
+                        {rcBusy ? '…' : t('settings.subscriptionSubscribe')}
+                      </Text>
+                    </Pressable>
+                  )}
+                </>
               ) : null}
               <Pressable
                 disabled={rcBusy || privacyPending}
@@ -730,7 +836,7 @@ export default function SettingsScreen({ navigation }: Props) {
           ) : (
             <Text style={styles.cardTextMuted}>{t('settings.subscriptionWebOnlyHint')}</Text>
           )}
-          {SUBSCRIPTION_MANAGE_URL ? (
+          {SUBSCRIPTION_MANAGE_URL && Platform.OS === 'web' ? (
             <Pressable
               style={({ pressed }) => [styles.linkRow, pressed && styles.actionRowPressed]}
               onPress={() => void Linking.openURL(SUBSCRIPTION_MANAGE_URL)}

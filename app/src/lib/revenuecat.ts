@@ -188,6 +188,19 @@ export async function refreshCafeSocialProEntitlement(): Promise<boolean> {
  * Present the dashboard-designed RevenueCat Paywall when Cafe Social Pro is inactive.
  * Returns true if the user purchased or restored access.
  */
+/** Current offering packages, without a lifetime tier (none is configured). */
+export async function loadCurrentSubscriptionPackages(): Promise<PurchasesPackage[]> {
+  if (!isRevenueCatNativeConfigured()) return [];
+  const offerings = await Purchases.getOfferings();
+  const available = offerings.current?.availablePackages ?? [];
+  return listPaywallPackages(available).filter((pkg) => packageKind(pkg) !== 'LIFETIME');
+}
+
+export async function purchaseSubscriptionPackage(pkg: PurchasesPackage): Promise<boolean> {
+  const { customerInfo } = await Purchases.purchasePackage(pkg);
+  return hasCafeSocialPro(customerInfo);
+}
+
 export async function presentCafeSocialProPaywall(): Promise<boolean> {
   if (!isRevenueCatNativeConfigured()) return false;
   const result = await RevenueCatUI.presentPaywallIfNeeded({
