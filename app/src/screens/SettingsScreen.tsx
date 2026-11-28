@@ -698,17 +698,6 @@ export default function SettingsScreen({ navigation }: Props) {
 
         <Text style={[styles.sectionLabel, styles.sectionSpacer]}>{t('settings.subscription')}</Text>
         <Text style={styles.hint}>{t('settings.subscriptionHint')}</Text>
-        {!subscriptionActive ? (
-          <View style={styles.card}>
-            <Text style={styles.sectionInnerLabel}>{t('settings.subscriptionBenefitsTitle')}</Text>
-            <Text style={styles.bulletText}>• {t('settings.subscriptionBenefitPlay')}</Text>
-            <Text style={styles.bulletText}>• {t('settings.subscriptionBenefitParties')}</Text>
-            <Text style={styles.bulletText}>• {t('settings.subscriptionBenefitGlobal')}</Text>
-            <Text style={[styles.cardTextMuted, styles.bulletFootnote]}>
-              {t('settings.subscriptionBenefitFootnote')}
-            </Text>
-          </View>
-        ) : null}
         {(rcNative && Platform.OS !== 'web') || SUBSCRIPTION_MANAGE_URL ? (
           <Text style={styles.paywallLead}>{t('settings.subscriptionPaywallLead')}</Text>
         ) : null}
@@ -751,6 +740,14 @@ export default function SettingsScreen({ navigation }: Props) {
             <>
               {!subscriptionActive ? (
                 <>
+                  <Text style={styles.sectionInnerLabel}>
+                    {t('settings.subscriptionBenefitsTitle')}
+                  </Text>
+                  <Text style={styles.bulletText}>• {t('settings.subscriptionBenefitGlobal')}</Text>
+                  <Text style={styles.bulletText}>• {t('settings.subscriptionBenefitPlay')}</Text>
+                  <Text style={styles.bulletText}>• {t('settings.subscriptionBenefitParties')}</Text>
+                  <Text style={styles.bulletText}>• {t('settings.subscriptionBenefitDiscover')}</Text>
+                  <Text style={styles.cardText}>{t('settings.subscriptionValueForPrice')}</Text>
                   <Text style={styles.cardText}>
                     {Platform.OS === 'ios'
                       ? t('settings.subscriptionDisclosureIos')
