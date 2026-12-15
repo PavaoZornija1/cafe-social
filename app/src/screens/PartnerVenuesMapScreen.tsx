@@ -1,6 +1,5 @@
 import { useAuth } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -26,6 +25,7 @@ import VenuesFilterChips, {
 } from '../components/venues/VenuesFilterChips';
 import type { FriendAtVenueRow } from '../components/home/types';
 import { apiGet } from '../lib/api';
+import { getCoordinatesForVenueDetect } from '../lib/locationForDetect';
 import {
   formatDistanceKm,
   haversineKm,
@@ -112,10 +112,7 @@ function regionFromVenues(venues: DiscoveryVenuePin[], userCoords: UserCoords | 
 
 async function resolveUserCoords(requestLocation: boolean): Promise<UserCoords | null> {
   if (!requestLocation) return null;
-  const { status } = await Location.requestForegroundPermissionsAsync();
-  if (status !== 'granted') return null;
-  const pos = await Location.getCurrentPositionAsync({});
-  return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+  return getCoordinatesForVenueDetect('balanced');
 }
 
 async function fetchVenueEnrichment(
