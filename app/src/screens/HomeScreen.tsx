@@ -20,6 +20,7 @@ import { displayedAutoXpMultiplier } from '../lib/staffRewardPolicy';
 import { isLikelyNetworkFailure } from '../lib/isNetworkError';
 import { useMeSummaryQuery, useStaffContext, useVenueOffersQuery, useVenueSession } from '../query';
 import type { TabScreenProps } from '../navigation/screenProps';
+import { tabScreenSafeAreaEdges, useIsTabRoot } from '../navigation/useIsTabRoot';
 import { useAppTheme } from '../theme/ThemeContext';
 import type { AppColors } from '../theme/colors';
 import { spacing } from '../theme/tokens';
@@ -74,6 +75,7 @@ type VenueDailyWordState = {
 };
 
 export default function HomeScreen({ navigation }: Props) {
+    const isTabRoot = useIsTabRoot('HomeTab');
     const { colors } = useAppTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
     const { t } = useTranslation();
@@ -384,7 +386,7 @@ export default function HomeScreen({ navigation }: Props) {
     );
 
     return (
-        <SafeAreaView style={styles.safe}>
+        <SafeAreaView style={styles.safe} edges={tabScreenSafeAreaEdges(isTabRoot)}>
             <ScrollView
                 style={styles.scroll}
                 contentContainerStyle={styles.scrollContent}

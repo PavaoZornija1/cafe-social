@@ -38,7 +38,7 @@ import {
   type DiscoveryVenuePin,
 } from '../lib/venueDiscoveryClient';
 import type { TabScreenProps } from '../navigation/screenProps';
-import { useIsTabRoot } from '../navigation/useIsTabRoot';
+import { tabScreenSafeAreaEdges, useIsTabRoot } from '../navigation/useIsTabRoot';
 import type { AppColors } from '../theme/colors';
 import { useAppTheme } from '../theme/ThemeContext';
 import { radii, spacing } from '../theme/tokens';
@@ -479,7 +479,7 @@ export default function PartnerVenuesMapScreen({ navigation }: Props) {
   );
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={tabScreenSafeAreaEdges(isTabRoot)}>
       <FlatList
         data={loading || error ? [] : displayedVenues}
         keyExtractor={(v) => v.id}

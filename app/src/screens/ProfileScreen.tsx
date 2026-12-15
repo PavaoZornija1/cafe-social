@@ -18,7 +18,7 @@ import MeProfileHeader from '../components/me/MeProfileHeader';
 import MeQuickActions, { type MeQuickAction } from '../components/me/MeQuickActions';
 import { Card } from '../components/ui';
 import type { AppNavigationProps } from '../navigation/screenProps';
-import { useIsTabRoot } from '../navigation/useIsTabRoot';
+import { tabScreenSafeAreaEdges, useIsTabRoot } from '../navigation/useIsTabRoot';
 import { apiGet } from '../lib/api';
 import type { MeSummaryDto } from '../lib/meSummary';
 import { createAndShareFriendInviteLink } from '../lib/friendInviteShare';
@@ -186,7 +186,7 @@ export default function ProfileScreen({ navigation }: Props) {
     : [];
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={tabScreenSafeAreaEdges(isTabRoot)}>
       {!isTabRoot ? (
         <Pressable onPress={() => navigation.goBack()} style={styles.back}>
           <Ionicons name="arrow-back" size={22} color={colors.text} />

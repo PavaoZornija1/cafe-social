@@ -20,7 +20,7 @@ import {
   useVenueOffersQuery,
   useVenueSession,
 } from '../query';
-import { useIsTabRoot } from '../navigation/useIsTabRoot';
+import { tabScreenSafeAreaEdges, useIsTabRoot } from '../navigation/useIsTabRoot';
 import type { AppColors } from '../theme/colors';
 import { useAppTheme } from '../theme/ThemeContext';
 import { radii, spacing } from '../theme/tokens';
@@ -85,7 +85,7 @@ export default function ChooseGameScreen({ navigation, route }: Props) {
   const brawlerBlocked = playBlocked;
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={tabScreenSafeAreaEdges(isTabRoot)}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.titleRow}>
           {!isTabRoot ? (

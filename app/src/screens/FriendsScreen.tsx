@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import type { AppNavigationProps } from '../navigation/screenProps';
-import { useIsTabRoot } from '../navigation/useIsTabRoot';
+import { tabScreenSafeAreaEdges, useIsTabRoot } from '../navigation/useIsTabRoot';
 import { apiDelete, apiPost } from '../lib/api';
 import { createAndShareFriendInviteLink } from '../lib/friendInviteShare';
 import type {
@@ -189,7 +189,7 @@ export default function FriendsScreen({ navigation }: Props) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={tabScreenSafeAreaEdges(isTabRoot)}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.headerRow}>
           {!isTabRoot ? (
