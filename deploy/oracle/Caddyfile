@@ -12,3 +12,42 @@
 {$API_DOMAIN} {
 	reverse_proxy api:8080
 }
+
+# MeetPitch API
+api.freesport.cafe-social.com {
+	reverse_proxy vps-api-1:4100
+}
+
+# MeetPitch invite Universal Links + custom-scheme fallback.
+# Associated Domains needs this AASA file; /join opens the app when possible.
+freesport.cafe-social.com {
+	handle /.well-known/apple-app-site-association {
+		header Content-Type application/json
+		respond `{
+			"applinks": {
+				"details": [{
+					"appIDs": ["R9N67Z64S3.com.pzornija.freesport"],
+					"components": [{ "/": "/join/*" }]
+				}]
+			}
+		}` 200
+	}
+	handle /apple-app-site-association {
+		header Content-Type application/json
+		respond `{
+			"applinks": {
+				"details": [{
+					"appIDs": ["R9N67Z64S3.com.pzornija.freesport"],
+					"components": [{ "/": "/join/*" }]
+				}]
+			}
+		}` 200
+	}
+	handle /join/* {
+		header Content-Type "text/html; charset=utf-8"
+		respond `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>MeetPitch</title></head><body style="font-family:system-ui;padding:24px"><p>Opening MeetPitch…</p><p><a id="open">Open in MeetPitch</a></p><script>var t=location.pathname.split("/").filter(Boolean).pop();var u="freesport://join/"+encodeURIComponent(t||"");document.getElementById("open").href=u;location.replace(u);</script></body></html>` 200
+	}
+	handle {
+		redir https://apps.apple.com/us/app/meetpitch/id6831802663
+	}
+}
