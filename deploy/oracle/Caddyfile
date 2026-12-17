@@ -45,7 +45,11 @@ freesport.cafe-social.com {
 	}
 	handle /join/* {
 		header Content-Type "text/html; charset=utf-8"
-		respond `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>MeetPitch</title></head><body style="font-family:system-ui;padding:24px"><p>Opening MeetPitch…</p><p><a id="open">Open in MeetPitch</a></p><script>var t=location.pathname.split("/").filter(Boolean).pop();var u="freesport://join/"+encodeURIComponent(t||"");document.getElementById("open").href=u;location.replace(u);</script></body></html>` 200
+		header Cache-Control "no-store"
+		root * /etc/caddy/freesport
+		rewrite * /join.html
+		templates
+		file_server
 	}
 	handle {
 		redir https://apps.apple.com/us/app/meetpitch/id6831802663
