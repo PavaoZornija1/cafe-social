@@ -16,3 +16,18 @@ you would change.
 
 Still off limits: force-pushing `main`, and rewriting history that is already
 pushed.
+
+## Ship when you push
+
+Do not leave finished work only on GitHub. After pushing `main`, **ship it**:
+
+- App JS/assets that match the live `runtimeVersion` → `eas update` on the
+  production channel (Cafe Social from `app/`, MeetPitch from the freesport
+  repo).
+- API, Caddy, or schema → deploy the VPS containers so production runs the
+  same commit.
+- Native/config that OTA cannot carry → EAS build (and submit if a store
+  binary is required).
+
+Ask before shipping only when the change is docs-only or you were told not to
+release. Default is: **push `main` and ship.**
