@@ -6,74 +6,104 @@
   <meta name="apple-itunes-app" content="app-id=6831802663, app-argument=https://freesport.cafe-social.com{{placeholder "http.request.orig_uri.path"}}">
   <title>MeetPitch invite</title>
   <style>
-    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100dvh;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0b1f33;
-      color: #f4f7fb;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: #F4F6F1;
+      color: #142923;
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 24px 16px;
     }
-    main {
-      width: min(22rem, calc(100% - 2rem));
+    main { width: min(22.5rem, 100%); }
+    .hero {
+      background: #D9F16F;
+      border-radius: 24px;
+      padding: 28px 24px 22px;
+    }
+    .eyebrow {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #1C684F;
+    }
+    h1 {
+      margin: 10px 0 8px;
+      font-size: 2rem;
+      line-height: 1.1;
+      letter-spacing: -1px;
+    }
+    .hero p { margin: 0; line-height: 1.45; }
+    .card {
+      margin-top: 14px;
+      background: #fff;
+      border: 1px solid #DCE3D9;
+      border-radius: 20px;
+      padding: 22px 20px;
       text-align: center;
     }
-    h1 { font-size: 1.6rem; margin: 0 0 .4rem; }
-    p { color: #c5d2e0; line-height: 1.45; }
+    #qr {
+      width: 196px;
+      height: 196px;
+      margin: 0 auto 16px;
+      padding: 10px;
+      background: #fff;
+    }
+    #qr svg { width: 100%; height: 100%; display: block; }
     .btn {
       display: block;
       width: 100%;
-      box-sizing: border-box;
-      margin: .55rem 0 0;
-      padding: .9rem 1rem;
+      margin-top: 10px;
+      padding: 14px 16px;
       border-radius: 12px;
       font: inherit;
-      font-weight: 650;
+      font-weight: 700;
       text-decoration: none;
-      border: 0;
+      text-align: center;
     }
-    .primary { background: #208AEF; color: #fff; }
-    .secondary { background: transparent; color: #d7e6f5; border: 1px solid #3a5673; }
-    #qr {
-      width: 180px;
-      height: 180px;
-      margin: 1.25rem auto;
-      padding: .6rem;
-      background: #fff;
-      border-radius: 12px;
+    .primary { background: #1C684F; color: #fff; }
+    .secondary {
+      background: #EAF0E8;
+      color: #1C684F;
+      border: 1px solid #DCE3D9;
     }
-    #qr img, #qr canvas { width: 100%; height: 100%; }
-    .hint { font-size: .85rem; }
+    .hint { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: #63736B; }
   </style>
 </head>
 <body>
   <main>
-    <h1>You’re invited</h1>
-    <p>MeetPitch is pick-up sport in Sarajevo. If you already have the app, this opens the invite. If not, get it on the App Store — same link works as a QR code.</p>
-    <a class="btn primary" id="store" href="https://apps.apple.com/app/id6831802663">Get MeetPitch on the App Store</a>
-    <a class="btn secondary" id="open" href="#">Open in MeetPitch</a>
-    <div id="qr"></div>
-    <p class="hint">Point the Camera at this QR, or share this page. After install, tap Open in MeetPitch to join.</p>
+    <section class="hero">
+      <p class="eyebrow">MeetPitch</p>
+      <h1 id="title">You’re invited to play</h1>
+      <p id="blurb">Pick-up sport in Sarajevo. Open MeetPitch if you have it, or get the app and come back to this page.</p>
+    </section>
+    <section class="card">
+      <div id="qr" aria-label="Invite QR code"></div>
+      <a class="btn primary" id="open" href="#">Open in MeetPitch</a>
+      <a class="btn secondary" href="https://apps.apple.com/app/id6831802663">Get the app</a>
+      <p class="hint">Already have MeetPitch? Open in the app. If not, get it free on the App Store, then come back to this page.</p>
+    </section>
   </main>
   <script>
     (function () {
       var token = location.pathname.split("/").filter(Boolean).pop() || "";
       var httpsUrl = "https://freesport.cafe-social.com/join/" + encodeURIComponent(token);
-      var appUrl = "freesport://join/" + encodeURIComponent(token);
-      var store = "https://apps.apple.com/app/id6831802663";
-      document.getElementById("open").href = appUrl;
-      var wentAway = false;
-      function markAway() { wentAway = true; }
-      document.addEventListener("visibilitychange", function () {
-        if (document.hidden) markAway();
-      });
-      window.addEventListener("pagehide", markAway);
-      setTimeout(function () {
-        if (!wentAway) location.href = store;
-      }, 2800);
+      document.getElementById("open").href = "freesport://join/" + encodeURIComponent(token);
+      fetch("https://api.freesport.cafe-social.com/invites/preview/" + encodeURIComponent(token))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.name) return;
+          document.getElementById("title").textContent = d.name;
+          var extra = d.sport || "";
+          if (d.kind) extra = extra ? extra + " · " + d.kind : d.kind;
+          if (extra) document.getElementById("blurb").textContent = extra;
+        })
+        .catch(function () {});
       var s = document.createElement("script");
       s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";
       s.onload = function () {
